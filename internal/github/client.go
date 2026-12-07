@@ -50,15 +50,15 @@ type SearchResult struct {
 }
 
 type PullRequest struct {
-	Number       int       `json:"number"`
-	Title        string    `json:"title"`
-	HTMLURL      string    `json:"html_url"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
-	User         User      `json:"user"`
-	Labels       []Label   `json:"labels"`
-	RepositoryURL string   `json:"repository_url"`
-	PullRequest  struct {
+	Number        int       `json:"number"`
+	Title         string    `json:"title"`
+	HTMLURL       string    `json:"html_url"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+	User          User      `json:"user"`
+	Labels        []Label   `json:"labels"`
+	RepositoryURL string    `json:"repository_url"`
+	PullRequest   struct {
 		URL string `json:"url"`
 	} `json:"pull_request"`
 
@@ -262,5 +262,4 @@ func repositoryName(repositoryURL string) string {
 	}
 	return ""
 }
-
 

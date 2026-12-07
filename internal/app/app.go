@@ -45,31 +45,35 @@ type reviewSentMsg struct{ err error }
 
 type prItem struct{ pr github.PullRequest }
 
-func (i prItem) Title() string       { return fmt.Sprintf("%s  %s", i.pr.Repository, i.pr.Title) }
-func (i prItem) Description() string { return fmt.Sprintf("#%d · @%s · %s · updated %s", i.pr.Number, i.pr.User.Login, i.pr.CheckState, age(i.pr.UpdatedAt)) }
-func (i prItem) FilterValue() string { return i.pr.Repository + " " + i.pr.Title + " " + i.pr.User.Login }
+func (i prItem) Title() string { return fmt.Sprintf("%s  %s", i.pr.Repository, i.pr.Title) }
+func (i prItem) Description() string {
+	return fmt.Sprintf("#%d · @%s · %s · updated %s", i.pr.Number, i.pr.User.Login, i.pr.CheckState, age(i.pr.UpdatedAt))
+}
+func (i prItem) FilterValue() string {
+	return i.pr.Repository + " " + i.pr.Title + " " + i.pr.User.Login
+}
 
 type model struct {
-	client   *github.Client
-	ctx      context.Context
-	active   queue
-	requested []github.PullRequest
-	mine      []github.PullRequest
-	list      list.Model
-	viewport  viewport.Model
-	width     int
-	height    int
-	loading   bool
-	detail    bool
-	diffMode  bool
+	client       *github.Client
+	ctx          context.Context
+	active       queue
+	requested    []github.PullRequest
+	mine         []github.PullRequest
+	list         list.Model
+	viewport     viewport.Model
+	width        int
+	height       int
+	loading      bool
+	detail       bool
+	diffMode     bool
 	diffLoading bool
 	inputMode inputMode
-	input     textinput.Model
-	confirm   string
+	input        textinput.Model
+	confirm      string
 	confirmEvent string
-	pendingBody string
-	status    string
-	err       string
+	pendingBody  string
+	status       string
+	err          string
 }
 
 var (
@@ -97,13 +101,13 @@ func Run(client *github.Client) error {
 	input.Width = 72
 
 	m := model{
-		client: client,
-		ctx: context.Background(),
-		active: requestedQueue,
-		list: l,
-		input: input,
-		loading: true,
-		status: "Loading your pull requests…",
+		client:   client,
+		ctx:      context.Background(),
+		active:   requestedQueue,
+		list:     l,
+		input:    input,
+		loading:  true,
+		status:   "Loading your pull requests…",
 		viewport: viewport.New(0, 0),
 	}
 	program := tea.NewProgram(m, tea.WithAltScreen())

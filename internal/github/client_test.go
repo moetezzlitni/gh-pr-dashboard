@@ -100,4 +100,3 @@ func TestSubmitReviewSendsEventAndComment(t *testing.T) {
 	}
 }
 
-
