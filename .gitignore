@@ -1,0 +1,5 @@
+gh-pr-dashboard
+*.test
+coverage.out
+debug.log
+

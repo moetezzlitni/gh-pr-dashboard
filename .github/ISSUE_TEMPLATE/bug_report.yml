@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a problem with gh-pr-dashboard.
+title: "bug: "
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the problem without including tokens or private review content.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: 1. Run ... 2. Select ... 3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Go version and operating system
+      placeholder: Go 1.24, Windows 11
+    validations:
+      required: true
+
