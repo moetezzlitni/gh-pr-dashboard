@@ -196,7 +196,7 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if m.confirm != "" {
 			switch msg.String() {
 			case "y", "Y":
-				pr, ok := m.selectedPR()
+				_, ok := m.selectedPR()
 				if !ok {
 					m.confirm = ""
 					return m, nil
