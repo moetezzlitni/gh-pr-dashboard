@@ -66,8 +66,8 @@ type model struct {
 	loading      bool
 	detail       bool
 	diffMode     bool
-	diffLoading bool
-	inputMode inputMode
+	diffLoading  bool
+	inputMode    inputMode
 	input        textinput.Model
 	confirm      string
 	confirmEvent string
@@ -467,4 +467,3 @@ func colorizeDiff(diff string) string {
 	}
 	return strings.Join(lines, "\n")
 }
-

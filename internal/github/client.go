@@ -262,4 +262,3 @@ func repositoryName(repositoryURL string) string {
 	}
 	return ""
 }
-

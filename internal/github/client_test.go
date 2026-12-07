@@ -99,4 +99,3 @@ func TestSubmitReviewSendsEventAndComment(t *testing.T) {
 		t.Fatal(err)
 	}
 }
-
