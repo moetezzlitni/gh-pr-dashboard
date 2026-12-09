@@ -94,8 +94,44 @@ func TestSubmitReviewSendsEventAndComment(t *testing.T) {
 	defer server.Close()
 
 	client := newClient("test-token", server.Client(), server.URL)
-	client.baseURL = server.URL
 	if err := client.SubmitReview(context.Background(), PullRequest{Repository: "acme/app", Number: 3}, "REQUEST_CHANGES", "Please add a test."); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDiffRejectsURLOutsideConfiguredAPI(t *testing.T) {
+	client := newClient("test-token", http.DefaultClient, "https://api.github.com")
+	pr := PullRequest{}
+	pr.PullRequest.URL = "https://example.com/repos/acme/app/pulls/3"
+
+	_, err := client.Diff(context.Background(), pr)
+	if err == nil || !strings.Contains(err.Error(), "invalid pull request URL") {
+		t.Fatalf("Diff() error = %v, want invalid pull request URL", err)
+	}
+}
+
+func TestDiffReturnsGitHubAPIError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Method != http.MethodGet || request.URL.Path != "/repos/acme/app/pulls/3" {
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL.Path)
+		}
+		if got := request.Header.Get("Accept"); got != "application/vnd.github.diff" {
+			t.Errorf("Accept = %q, want diff media type", got)
+		}
+		writer.WriteHeader(http.StatusForbidden)
+		_, _ = writer.Write([]byte(`{"message":"Resource not accessible"}`))
+	}))
+	defer server.Close()
+
+	client := newClient("test-token", server.Client(), server.URL)
+	pr := PullRequest{}
+	pr.PullRequest.URL = server.URL + "/repos/acme/app/pulls/3"
+
+	_, err := client.Diff(context.Background(), pr)
+	if err == nil {
+		t.Fatal("Diff() error = nil, want API error")
+	}
+	if !strings.Contains(err.Error(), "403 Forbidden") || !strings.Contains(err.Error(), "Resource not accessible") {
+		t.Fatalf("Diff() error = %q, want status and API message", err)
 	}
 }
