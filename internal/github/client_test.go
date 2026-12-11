@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -98,4 +99,63 @@ func TestSubmitReviewSendsEventAndComment(t *testing.T) {
 	if err := client.SubmitReview(context.Background(), PullRequest{Repository: "acme/app", Number: 3}, "REQUEST_CHANGES", "Please add a test."); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestDiffRejectsURLsOutsideConfiguredAPIOrigin(t *testing.T) {
+	tests := []struct {
+		name string
+		url  string
+	}{
+		{name: "different host", url: "https://example.com/repos/acme/app/pulls/3"},
+		{name: "host with trusted prefix", url: "https://api.github.com.evil.example/repos/acme/app/pulls/3"},
+		{name: "trusted host in user info", url: "https://api.github.com@evil.example/repos/acme/app/pulls/3"},
+		{name: "different scheme", url: "http://api.github.com/repos/acme/app/pulls/3"},
+		{name: "relative URL", url: "/repos/acme/app/pulls/3"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			requestSent := false
+			transport := roundTripFunc(func(*http.Request) (*http.Response, error) {
+				requestSent = true
+				return nil, errors.New("unexpected outbound request")
+			})
+			client := newClient("test-token", &http.Client{Transport: transport}, "https://api.github.com")
+			pr := PullRequest{}
+			pr.PullRequest.URL = test.url
+
+			_, err := client.Diff(context.Background(), pr)
+			if err == nil || !strings.Contains(err.Error(), "invalid pull request URL") {
+				t.Fatalf("Diff() error = %v, want invalid pull request URL", err)
+			}
+			if requestSent {
+				t.Fatal("Diff() sent a request for an untrusted URL")
+			}
+		})
+	}
+}
+
+func TestEnrichSkipsPullRequestsOutsideConfiguredAPIOrigin(t *testing.T) {
+	requestSent := false
+	transport := roundTripFunc(func(*http.Request) (*http.Response, error) {
+		requestSent = true
+		return nil, errors.New("unexpected outbound request")
+	})
+	client := newClient("test-token", &http.Client{Transport: transport}, "https://api.github.com")
+	pr := PullRequest{}
+	pr.PullRequest.URL = "https://api.github.com.evil.example/repos/acme/app/pulls/3"
+
+	got := client.Enrich(context.Background(), []PullRequest{pr})
+	if requestSent {
+		t.Fatal("Enrich() sent a request for an untrusted URL")
+	}
+	if got[0].HeadSHA != "" {
+		t.Fatalf("HeadSHA = %q, want empty for rejected URL", got[0].HeadSHA)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return f(request)
 }
