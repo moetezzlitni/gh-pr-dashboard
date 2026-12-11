@@ -118,8 +118,12 @@ func (c *Client) Enrich(ctx context.Context, prs []PullRequest) []PullRequest {
 			case <-ctx.Done():
 				return
 			}
+			endpoint, err := c.pullRequestEndpoint(pr.PullRequest.URL)
+			if err != nil {
+				return
+			}
 			var meta pullRequestMeta
-			if err := c.getJSON(ctx, strings.TrimPrefix(pr.PullRequest.URL, c.baseURL), &meta); err != nil || meta.Head.SHA == "" {
+			if err := c.getJSON(ctx, endpoint, &meta); err != nil || meta.Head.SHA == "" {
 				return
 			}
 			pr.HeadSHA = meta.Head.SHA
@@ -157,11 +161,31 @@ func DeriveCheckState(checks []checkRun) string {
 	return "passing"
 }
 
+// pullRequestEndpoint validates that a pull request URL belongs to the configured API origin.
+func (c *Client) pullRequestEndpoint(rawURL string) (string, error) {
+	base, err := url.Parse(c.baseURL)
+	if err != nil || !base.IsAbs() || base.Host == "" || base.User != nil {
+		return "", errors.New("invalid configured GitHub API URL")
+	}
+
+	target, err := url.Parse(rawURL)
+	if err != nil || !target.IsAbs() || target.Opaque != "" || target.Host == "" ||
+		target.User != nil || target.Fragment != "" || target.RawQuery != "" ||
+		!strings.EqualFold(target.Scheme, base.Scheme) ||
+		!strings.EqualFold(target.Host, base.Host) ||
+		!strings.HasPrefix(target.Path, "/repos/") ||
+		!strings.Contains(target.Path, "/pulls/") {
+		return "", errors.New("invalid pull request URL returned by GitHub")
+	}
+
+	return target.EscapedPath(), nil
+}
+
 // Diff fetches a pull request patch in GitHub's unified diff format.
 func (c *Client) Diff(ctx context.Context, pr PullRequest) (string, error) {
-	endpoint := strings.TrimPrefix(pr.PullRequest.URL, c.baseURL)
-	if endpoint == "" || endpoint == pr.PullRequest.URL {
-		return "", errors.New("invalid pull request URL returned by GitHub")
+	endpoint, err := c.pullRequestEndpoint(pr.PullRequest.URL)
+	if err != nil {
+		return "", err
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+endpoint, nil)
 	if err != nil {
